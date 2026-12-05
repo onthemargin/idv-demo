@@ -180,8 +180,13 @@ const mockFacebookHandler  = makePersonaHandler(MOCK_FACEBOOK_PERSONA);
 
 // ─── Verification token ───────────────────────────────────────────────────────
 
+// No SESSION_SECRET configured: sign with a key that exists only in this
+// process. A fixed fallback string would be public (this repo is), letting
+// anyone mint tokens that look signed by the demo.
+const EPHEMERAL_SECRET = crypto.randomBytes(32);
+
 function mintVerificationToken(payload) {
-    const secret = process.env.SESSION_SECRET || 'dev-secret-change-me';
+    const secret = process.env.SESSION_SECRET || EPHEMERAL_SECRET;
     const header  = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
     const body    = Buffer.from(JSON.stringify(payload)).toString('base64url');
     const sig     = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');

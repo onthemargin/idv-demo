@@ -39,6 +39,22 @@ describe('mintVerificationToken()', () => {
         const t2 = mintVerificationToken({ sub: 'b' });
         expect(t1.split('.')[2]).not.toBe(t2.split('.')[2]);
     });
+
+    it('never signs with a hardcoded fallback when SESSION_SECRET is unset', () => {
+        const crypto = require('crypto');
+        const saved = process.env.SESSION_SECRET;
+        delete process.env.SESSION_SECRET;
+        let token;
+        jest.isolateModules(() => {
+            token = require('../server').mintVerificationToken({ sub: 'u1' });
+        });
+        process.env.SESSION_SECRET = saved;
+        const [header, body, sig] = token.split('.');
+        const forged = crypto.createHmac('sha256', 'dev-secret-change-me')
+            .update(`${header}.${body}`).digest('base64url');
+        expect(sig).not.toBe(forged);
+        expect(sig).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    });
 });
 
 // ─── Persona handlers ───────────────────────────────────────────────────────
